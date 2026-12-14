@@ -317,6 +317,11 @@ export function Session({ st, segs, engineId, onExit, onSwitchEngine }: Props) {
             أكمل بالتقييم الذاتي
           </button>
         )}
+        {snap.error && engine.info.needsMic && (
+          <a class="link" href="#diag" onClick={() => void ctrl.close()}>
+            شخّص المشكلة
+          </a>
+        )}
       </div>
       <footer class="sess-f">
         {snap.phase === "running" && (

@@ -9,6 +9,7 @@ import { Setup } from "./screens/Setup";
 import { Session } from "./screens/Session";
 import { Welcome } from "./screens/Welcome";
 import { DaysLog, Nursery, Settings, Stats } from "./screens/Pages";
+import { Diag } from "./screens/Diag";
 import { Icon, num, Toast, useAppState } from "./ui/common";
 
 type Overlay =
@@ -17,7 +18,7 @@ type Overlay =
   | { kind: "session"; segs: PlanSeg[]; engine: string }
   | null;
 
-const PAGES = ["log", "stats", "nursery", "settings"] as const;
+const PAGES = ["log", "stats", "nursery", "settings", "diag"] as const;
 type Page = (typeof PAGES)[number] | null;
 
 function readHash(): Page {
@@ -102,6 +103,8 @@ export function App() {
     setFocusTick((t) => t + 1);
     setTimeout(() => setOverlay({ kind: "setup", segs: rest }), st.reduceMotion ? 0 : 650);
   };
+
+  if (page === "diag" && !st.onboarded) return <Diag onClose={() => go(null)} />;
 
   if (!st.onboarded && !welcomeDismissed)
     return (
@@ -260,6 +263,7 @@ export function App() {
       {page === "stats" && <Stats st={st} day={day} onClose={() => go(null)} />}
       {page === "nursery" && <Nursery st={st} day={day} onClose={() => go(null)} />}
       {page === "settings" && <Settings st={st} onClose={() => go(null)} />}
+      {page === "diag" && <Diag onClose={() => go(null)} />}
       <Toast text={toast} />
     </div>
   );

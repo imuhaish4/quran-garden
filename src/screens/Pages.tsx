@@ -262,6 +262,9 @@ export function Settings({ st, onClose }: { st: AppState; onClose: () => void })
         </section>
         <section>
           <h3>محرك التسميع</h3>
+          <a class="link" href="#diag">
+            تشخيص التعرف على الكلام
+          </a>
           <p class="muted">يُستبدل المحرك دون أن يتغير شيء في الحديقة. لإضافة محرك جديد انظر ملف ENGINES.md في المشروع.</p>
           {ENGINES.map((e) => (
             <div key={e.info.id} class={`engine-set${st.engine === e.info.id ? " on" : ""}`}>
