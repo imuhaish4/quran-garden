@@ -8,6 +8,17 @@ export type MicState = "granted" | "prompt" | "denied" | "unsupported" | "insecu
 
 export type MicResult = { ok: true } | { ok: false; state: MicState; reason: string };
 
+/**
+ * متصفحات Apple (كل متصفحات iPhone وiPad، وسفاري على الماك) لا تحفظ إذن الميكروفون:
+ * تمنحه للطلب الحاضر ثم تسحبه. فلا فائدة من طلبه مسبقًا، ويُطلب عند بدء الاستماع نفسه.
+ */
+export function permissionPersists(): boolean {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const macSafari = /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox|OPR/.test(ua);
+  return !(ios || macSafari);
+}
+
 export function micSupported(): MicState | null {
   if (!window.isSecureContext) return "insecure";
   if (!navigator.mediaDevices?.getUserMedia) return "unsupported";

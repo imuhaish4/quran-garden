@@ -3,7 +3,7 @@ import { ayahCount, juzOfSurah, quran, SURAH_COUNT, surahName } from "../core/qu
 import { markPrior } from "../core/garden";
 import { store } from "../core/store";
 import { num } from "../ui/common";
-import { MicGate, useMic } from "../ui/mic";
+import { MicGate, MicNote, permissionPersists, useMic } from "../ui/mic";
 
 /**
  * الترحيب الأول: أرض فارغة تحت ضوء الفجر، وسؤالان فقط.
@@ -118,7 +118,7 @@ export function Welcome({ onDone }: { onDone: (startVerify: boolean) => void }) 
           <>
             <h2>التسميع بصوتك</h2>
             <p class="muted">تتلو غيبًا، فيستمع التطبيق ويُنبت الغصن كلمةً كلمة، ويتوقف عند الخطأ حتى تصلحه.</p>
-            <MicGate mic={mic} />
+            {permissionPersists() ? <MicGate mic={mic} /> : <MicNote />}
             <div class="row between">
               <button class="btn quiet" onClick={() => setStep(1)}>
                 السابق
@@ -135,7 +135,7 @@ export function Welcome({ onDone }: { onDone: (startVerify: boolean) => void }) 
                   </>
                 ) : (
                   <button class="btn primary" onClick={() => finish(false)}>
-                    {mic.state === "granted" ? "ادخل الحديقة" : "تخطَّ وادخل الحديقة"}
+                    {mic.state === "granted" || !permissionPersists() ? "ادخل الحديقة" : "تخطَّ وادخل الحديقة"}
                   </button>
                 )}
               </div>

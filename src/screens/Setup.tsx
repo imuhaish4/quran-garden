@@ -5,7 +5,7 @@ import { ayahCount, branchesOf, quran, surahName } from "../core/quran";
 import { splitWords } from "../core/normalize";
 import { store, type AppState, type PlanSeg } from "../core/store";
 import { num, Sheet } from "../ui/common";
-import { MicGate, speechSupported, useMic } from "../ui/mic";
+import { MicGate, MicNote, permissionPersists, speechSupported, useMic } from "../ui/mic";
 
 const KIND_LABEL: Record<PlanSeg["kind"], string> = { new: "حفظ جديد", review: "مراجعة", verify: "تحقق من حفظ سابق" };
 const WORDS_PER_MIN = 75;
@@ -68,7 +68,8 @@ export function Setup({ st, segs: initial, onClose, onGo }: Props) {
   const engine = ENGINES.find((e) => e.info.id === engineId)!;
   const ok = avail[engineId]?.ok;
   // إملاء Claude يطلب الإذن بنفسه؛ بقية محركات الصوت نطلب لها الميكروفون صراحة قبل البدء
-  const gate = engine.info.needsMic && engine.info.id !== "claude-dictation";
+  const voice = engine.info.needsMic && engine.info.id !== "claude-dictation";
+  const gate = voice && permissionPersists();
   const micReady = !gate || mic.state === "granted";
   const micBlocked = gate && (mic.state === "denied" || mic.state === "unsupported" || mic.state === "insecure");
   const go = async () => {
@@ -159,6 +160,7 @@ export function Setup({ st, segs: initial, onClose, onGo }: Props) {
         </div>
 
         {gate && <MicGate mic={mic} />}
+        {voice && !gate && <MicNote />}
         {!engine.info.needsMic && !speechSupported() && (
           <p class="note">
             متصفحك لا يدعم التعرف على الكلام، لذلك اختير التقييم الذاتي. للتسميع بصوتك افتح الموقع في Chrome أو Edge أو Safari.

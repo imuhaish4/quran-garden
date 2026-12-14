@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { levelMeter, micPermission, requestMic, unblockSteps, watchMicPermission, type MicState } from "../core/mic";
+import { levelMeter, micPermission, permissionPersists, requestMic, unblockSteps, watchMicPermission, type MicState } from "../core/mic";
 import { Icon } from "./common";
 
 export function speechSupported(): boolean {
@@ -35,6 +35,29 @@ export function useMic() {
   };
   return { state, busy, error, request };
 }
+
+/** على أجهزة Apple: شرح فقط، فالإذن يُطلب عند ضغط زر الميكروفون في صفحة التسميع */
+export function MicNote() {
+  return (
+    <div class="mic-gate s-prompt">
+      <span class="mic-ico" aria-hidden="true">
+        <Icon name="mic" size={22} />
+      </span>
+      <div class="mic-body">
+        <b>الميكروفون</b>
+        <small>
+          في صفحة التسميع اضغط زر الميكروفون، فيسألك المتصفح عن الإذن؛ اختر «سماح». جهازك لا يحفظ الإذن مسبقًا، فقد يسألك عند كل جلسة. ولا يحتفظ
+          التطبيق بتسجيل لصوتك.
+        </small>
+        {!speechSupported() && (
+          <small class="why">هذا المتصفح لا يدعم التعرف على الكلام، فلن يتحقق من تلاوتك. استعمل سفاري، أو التقييم الذاتي.</small>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export { permissionPersists };
 
 /** لوحة الميكروفون: تشرح لماذا نحتاجه، وتطلب الإذن، وتعين على إعادة السماح إن حُظر */
 export function MicGate({ mic }: { mic: ReturnType<typeof useMic> }) {
