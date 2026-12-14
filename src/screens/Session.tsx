@@ -17,9 +17,11 @@ interface Props {
   segs: PlanSeg[];
   engineId: string;
   onExit: (reviewedSurahs: number[]) => void;
+  /** إكمال المقاطع الباقية بمحرك آخر (حين يتعذر التعرف الصوتي) */
+  onSwitchEngine?: (rest: PlanSeg[], engineId: string) => void;
 }
 
-export function Session({ st, segs, engineId, onExit }: Props) {
+export function Session({ st, segs, engineId, onExit, onSwitchEngine }: Props) {
   const [idx, setIdx] = useState(0);
   const seg = segs[idx];
   const engine = engineById(engineId);
@@ -304,6 +306,17 @@ export function Session({ st, segs, engineId, onExit }: Props) {
         {hintVisible && <p class="hint-word quran">{snap.hint!.text}</p>}
         {snap.message && <p class="msg">{snap.message}</p>}
         {snap.error && <p class="msg err">{snap.error}</p>}
+        {snap.error && engine.info.needsMic && onSwitchEngine && (
+          <button
+            class="btn small"
+            onClick={() => {
+              void ctrl.close();
+              onSwitchEngine(segs.slice(idx), "self");
+            }}
+          >
+            أكمل بالتقييم الذاتي
+          </button>
+        )}
       </div>
       <footer class="sess-f">
         {snap.phase === "running" && (

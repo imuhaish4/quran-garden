@@ -19,6 +19,8 @@ type SR = {
   onstart: (() => void) | null;
 };
 
+const APPLE = () => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|Edg/.test(navigator.userAgent);
+
 function ctor(): (new () => SR) | null {
   const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
@@ -47,6 +49,8 @@ export const webSpeechEngine: RecitationEngine = {
     const C = ctor()!;
     let rec: SR | null = null;
     let wanted = false;
+    // هل جاء آخر تشغيل من نقرة المستخدم؟ سفاري يرفض التشغيل التلقائي بعد الصمت
+    let fromGesture = false;
 
     const make = () => {
       const r = new C();
@@ -64,9 +68,17 @@ export const webSpeechEngine: RecitationEngine = {
         if (interim.trim()) tracker.pushPartial(interim);
       };
       r.onerror = (e) => {
+        if (!fromGesture && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
+          // رُفضت إعادة التشغيل التلقائية: ننتظر نقرة "تابع الاستماع"
+          wanted = false;
+          ctx.emit({ kind: "status", status: "stopped", reason: "ended" });
+          return;
+        }
         const fatal: Record<string, string> = {
           "not-allowed": "لم يُسمح باستخدام الميكروفون. اسمح به من إعدادات الموقع في المتصفح ثم أعد المحاولة.",
-          "service-not-allowed": "المتصفح لا يسمح بخدمة التعرف على الكلام هنا.",
+          "service-not-allowed": APPLE()
+            ? "خدمة الإملاء في جهازك غير متاحة للمتصفح. فعّلها من: الإعدادات ← عام ← لوحة المفاتيح ← «تفعيل الإملاء»، وتأكد أن Siri والإملاء غير مقيدين في «مدة استخدام الجهاز»، ثم أعد المحاولة."
+            : "المتصفح لا يسمح بخدمة التعرف على الكلام هنا. جرّب Chrome أو Edge.",
           "audio-capture": "لم يُعثر على ميكروفون، أو يستعمله تطبيق آخر.",
           "language-not-supported": "لغة التعرف غير مدعومة في هذا المتصفح.",
         };
@@ -80,6 +92,7 @@ export const webSpeechEngine: RecitationEngine = {
       // المتصفح يوقف الاستماع بعد الصمت؛ نعيد التشغيل ما دامت الجلسة قائمة
       r.onend = () => {
         if (wanted) {
+          fromGesture = false;
           try {
             r.start();
           } catch {
@@ -92,6 +105,7 @@ export const webSpeechEngine: RecitationEngine = {
 
     const begin = async () => {
       wanted = true;
+      fromGesture = true;
       rec ??= make();
       try {
         rec.start();

@@ -238,7 +238,11 @@ export function App() {
       )}
       {overlay?.kind === "session" && (
         <Session
+          key={overlay.engine}
           st={st}
+          onSwitchEngine={(rest, engine) => {
+            setOverlay({ kind: "session", segs: rest, engine });
+          }}
           segs={overlay.segs}
           engineId={overlay.engine}
           onExit={(touched) => {
