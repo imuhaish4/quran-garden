@@ -64,9 +64,17 @@ export const webSpeechEngine: RecitationEngine = {
         if (interim.trim()) tracker.pushPartial(interim);
       };
       r.onerror = (e) => {
-        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        const fatal: Record<string, string> = {
+          "not-allowed": "لم يُسمح باستخدام الميكروفون. اسمح به من إعدادات الموقع في المتصفح ثم أعد المحاولة.",
+          "service-not-allowed": "المتصفح لا يسمح بخدمة التعرف على الكلام هنا.",
+          "audio-capture": "لم يُعثر على ميكروفون، أو يستعمله تطبيق آخر.",
+          "language-not-supported": "لغة التعرف غير مدعومة في هذا المتصفح.",
+        };
+        if (fatal[e.error]) {
           wanted = false;
-          ctx.emit({ kind: "error", fatal: true, message: "لم يُسمح باستخدام الميكروفون." });
+          ctx.emit({ kind: "error", fatal: true, message: fatal[e.error] });
+        } else if (e.error === "network") {
+          ctx.emit({ kind: "error", message: "التعرف على الكلام يحتاج اتصالًا بالإنترنت." });
         }
       };
       // المتصفح يوقف الاستماع بعد الصمت؛ نعيد التشغيل ما دامت الجلسة قائمة
@@ -85,7 +93,11 @@ export const webSpeechEngine: RecitationEngine = {
     const begin = async () => {
       wanted = true;
       rec ??= make();
-      rec.start();
+      try {
+        rec.start();
+      } catch {
+        // يعمل الاستماع أصلًا
+      }
     };
     return {
       start: begin,

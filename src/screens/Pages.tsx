@@ -35,9 +35,9 @@ export function DaysLog({ st, day, onClose }: { st: AppState; day: number; onClo
               <span class="saplings">
                 {list.slice(0, range === 7 ? 6 : 3).map((x, i) => (
                   <svg key={i} viewBox="0 0 20 24" class="mini-sap">
-                    <path d="M10 22 V 10" stroke="#7a5136" stroke-width="2" />
-                    <path d="M10 13 C 3 12 2 6 3 4 C 8 5 10 8 10 13Z" fill={x.first === x.total ? "#4f9a3a" : "#a8c46a"} />
-                    <path d="M10 10 C 16 9 18 4 17 2 C 12 3 10 6 10 10Z" fill={x.first === x.total ? "#5fae45" : "#b7cf7c"} />
+                    <path d="M10 22 V 10" stroke="#7c6a57" stroke-width="1.6" />
+                    <path d="M10 13 C 3 12 2 6 3 4 C 8 5 10 8 10 13Z" fill={x.first === x.total ? "#6e8e62" : "#a7b685"} />
+                    <path d="M10 10 C 16 9 18 4 17 2 C 12 3 10 6 10 10Z" fill={x.first === x.total ? "#5e7d54" : "#97a675"} />
                   </svg>
                 ))}
                 {list.length > (range === 7 ? 6 : 3) && <small>+{num(list.length - (range === 7 ? 6 : 3))}</small>}

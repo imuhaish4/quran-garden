@@ -102,13 +102,13 @@ function buildLayout() {
 type VB = { x: number; y: number; w: number; h: number };
 
 const SKY: Record<SkyPhase, { top: string; mid: string; bottom: string; tint: string; tintA: number; label: string }> = {
-  fajr: { top: "#f7a8a0", mid: "#fbc9a8", bottom: "#ffe9c4", tint: "#ff8f8f", tintA: 0.08, label: "ضوء الفجر" },
-  duha: { top: "#5cc2f2", mid: "#93d9f5", bottom: "#d9f3f7", tint: "#fff", tintA: 0, label: "شمس الضحى" },
-  asr: { top: "#f59a52", mid: "#f9c27a", bottom: "#fde3b0", tint: "#ff9b3d", tintA: 0.1, label: "الأصيل" },
-  night: { top: "#0b1433", mid: "#1b2a5c", bottom: "#33467a", tint: "#0b1638", tintA: 0.42, label: "الليل" },
+  fajr: { top: "#c9c3c8", mid: "#e0d3cc", bottom: "#eee4d8", tint: "#d9a89a", tintA: 0.07, label: "ضوء الفجر" },
+  duha: { top: "#b9cdd0", mid: "#d5dfdb", bottom: "#ebe8de", tint: "#fff", tintA: 0, label: "شمس الضحى" },
+  asr: { top: "#cdb4a2", mid: "#e2cbb6", bottom: "#efe1cf", tint: "#d39a6a", tintA: 0.08, label: "الأصيل" },
+  night: { top: "#121827", mid: "#1e2638", bottom: "#343b4f", tint: "#121a2c", tintA: 0.45, label: "الليل" },
 };
 
-const FLOWER = ["#ff7aa2", "#ffd24a", "#ffffff", "#b388ff"];
+const FLOWER = ["#ece6d8", "#d9c6ae", "#cbbcc6", "#e3d7b9"];
 
 interface Props {
   st: AppState;
@@ -293,19 +293,28 @@ export function Garden({ st, day, focus, focusTick, ghaith, onTree, highlight }:
       >
         <defs>
           <linearGradient id="grass" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color={night ? "#4f7d3b" : "#a5d86e"} />
-            <stop offset="1" stop-color={night ? "#3f6a30" : "#7cbf4f"} />
+            <stop offset="0" stop-color={night ? "#5d6c5a" : "#aebc98"} />
+            <stop offset="1" stop-color={night ? "#4b5949" : "#93a581"} />
+          </linearGradient>
+          <linearGradient id="face-l" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color={night ? "#8f897c" : "#ddd3c1"} />
+            <stop offset="1" stop-color={night ? "#6f6a60" : "#c8bca6"} />
+          </linearGradient>
+          <linearGradient id="face-r" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color={night ? "#6f6a60" : "#bfb19a"} />
+            <stop offset="1" stop-color={night ? "#55514a" : "#a89a82"} />
           </linearGradient>
         </defs>
-        {/* الجزيرة: الجرف وطبقات التراب ثم العشب */}
-        <ellipse cx={(top[1][0] + top[3][0]) / 2} cy={top[2][1] + CLIFF + 60} rx={(top[1][0] - top[3][0]) * 0.36} ry="22" fill="rgba(20,40,60,.12)" />
-        <path d={`M${top[3][0]} ${top[3][1] + CLIFF} L ${top[2][0]} ${top[2][1] + CLIFF} L ${top[1][0]} ${top[1][1] + CLIFF} L ${top[2][0]} ${top[2][1] + CLIFF + 70} Z`} fill="#6b3d1c" />
-        <path d={poly([top[3], top[2], down(top[2], CLIFF), down(top[3], CLIFF)])} fill="#a7683a" />
-        <path d={poly([top[2], top[1], down(top[1], CLIFF), down(top[2], CLIFF)])} fill="#8a522c" />
-        <path d={poly([down(top[3], CLIFF * 0.45), down(top[2], CLIFF * 0.45), down(top[2], CLIFF * 0.62), down(top[3], CLIFF * 0.62)])} fill="#94592f" />
-        <path d={poly([down(top[2], CLIFF * 0.45), down(top[1], CLIFF * 0.45), down(top[1], CLIFF * 0.62), down(top[2], CLIFF * 0.62)])} fill="#77441f" />
-        <path d={poly([top[3], top[2], down(top[2], 7), down(top[3], 7)])} fill="#5f9b3a" />
-        <path d={poly([top[2], top[1], down(top[1], 7), down(top[2], 7)])} fill="#4d8530" />
+        {/* الجزيرة: كتلة حجرية مقطوعة بعناية، وعليها العشب */}
+        <ellipse cx={(top[1][0] + top[3][0]) / 2} cy={top[2][1] + CLIFF + 50} rx={(top[1][0] - top[3][0]) * 0.34} ry="16" fill="rgba(40,50,50,.08)" />
+        <path d={poly([top[3], top[2], down(top[2], CLIFF), down(top[3], CLIFF)])} fill="url(#face-l)" />
+        <path d={poly([top[2], top[1], down(top[1], CLIFF), down(top[2], CLIFF)])} fill="url(#face-r)" />
+        {[0.38, 0.7].map((k) => (
+          <path key={k} d={`M${top[3][0]} ${top[3][1] + CLIFF * k} L ${top[2][0]} ${top[2][1] + CLIFF * k} L ${top[1][0]} ${top[1][1] + CLIFF * k}`} stroke="rgba(60,50,40,.12)" stroke-width=".8" fill="none" />
+        ))}
+        <path d={`M${top[2][0]} ${top[2][1]} V ${top[2][1] + CLIFF}`} stroke="rgba(255,255,255,.25)" stroke-width=".8" />
+        <path d={poly([top[3], top[2], down(top[2], 3), down(top[3], 3)])} fill={night ? "#4f5d4c" : "#8c9e7a"} />
+        <path d={poly([top[2], top[1], down(top[1], 3), down(top[2], 3)])} fill={night ? "#435040" : "#7b8d6b"} />
         <path d={poly(top)} fill="url(#grass)" />
         {L.tufts.map(([x, y], i) => (
           <path key={i} d={`M${x} ${y} l -1.6 -3.4 M${x} ${y} l 0 -4.2 M${x} ${y} l 1.6 -3.4`} class="tuft" />
@@ -321,28 +330,33 @@ export function Garden({ st, day, focus, focusTick, ghaith, onTree, highlight }:
         {L.props.map((p, i) =>
           p.kind === "bush" ? (
             <g key={i} transform={`translate(${p.sx} ${p.sy})`}>
-              <ellipse cx="2" cy="1" rx="9" ry="3" fill="rgba(30,60,10,.25)" />
-              <circle cx="-4" cy="-3" r="4.5" fill="#4f9a3a" stroke="#2f6420" stroke-width=".8" />
-              <circle cx="4" cy="-3" r="4.5" fill="#4f9a3a" stroke="#2f6420" stroke-width=".8" />
-              <circle cx="0" cy="-6.5" r="5" fill="#5fae45" stroke="#2f6420" stroke-width=".8" />
-              <circle cx="-1.5" cy="-8" r="1.8" fill="rgba(255,255,230,.35)" />
+              <ellipse cx="2.5" cy="1" rx="7" ry="2.4" fill="rgba(40,50,40,.14)" />
+              {p.c % 2 ? (
+                <>
+                  <path d="M0 -21 L -3.6 -5 L 0 1 Z" fill={night ? "#4f6249" : "#7e9670"} />
+                  <path d="M0 -21 L 3.6 -5 L 0 1 Z" fill={night ? "#3d4e39" : "#62795a"} />
+                </>
+              ) : (
+                <>
+                  <path d="M0 -12 L -6.5 -8 L -6.5 -2.5 L 0 1 Z" fill={night ? "#55684d" : "#8aa07b"} />
+                  <path d="M0 -12 L 6.5 -8 L 6.5 -2.5 L 0 1 Z" fill={night ? "#43543d" : "#6c8262"} />
+                  <path d="M0 -12 L -6.5 -8 L 0 -5 L 6.5 -8 Z" fill={night ? "#61745a" : "#9cb08c"} />
+                </>
+              )}
             </g>
           ) : p.kind === "flowers" ? (
             <g key={i} transform={`translate(${p.sx} ${p.sy})`}>
               {[[-4, 0], [0, -2], [4, 0.5], [1, 2.5], [-2, 2.5]].map(([dx, dy], k) => (
-                <g key={k}>
-                  <path d={`M${dx} ${dy} v 3`} stroke="#3f7f2a" stroke-width=".8" />
-                  <circle cx={dx} cy={dy} r="1.6" fill={FLOWER[(p.c + k) % 4]} stroke="rgba(0,0,0,.2)" stroke-width=".4" />
-                </g>
+                <circle key={k} cx={dx} cy={dy} r="1" fill={FLOWER[(p.c + k) % 4]} opacity=".9" />
               ))}
             </g>
           ) : p.kind === "rock" ? (
             <g key={i} transform={`translate(${p.sx} ${p.sy})`}>
-              <path d="M-6 1 Q -6 -5 0 -5.5 Q 6 -5 6 1 Z" fill="#a9a59c" stroke="#77736a" stroke-width=".8" />
-              <path d="M-3.5 -2.5 Q -1 -4.5 2 -4" stroke="#d7d3ca" stroke-width="1.2" fill="none" />
+              <path d="M-5.5 1 L -4.5 -3 L 0 -5.5 L 4.5 -3 L 5.5 1 Z" fill="#b9b2a4" />
+              <path d="M-4.5 -3 L 0 -5.5 L 1 -1 L -5.5 1 Z" fill="#d6d0c3" />
             </g>
           ) : (
-            <path key={i} d={`M${p.sx} ${p.sy} l -2.5 -5 M${p.sx} ${p.sy} l 0 -6 M${p.sx} ${p.sy} l 2.5 -5`} class="tuft big" />
+            <path key={i} d={`M${p.sx} ${p.sy} l -2 -4 M${p.sx} ${p.sy} l 0 -5 M${p.sx} ${p.sy} l 2 -4`} class="tuft big" />
           ),
         )}
 
@@ -355,33 +369,33 @@ export function Garden({ st, day, focus, focusTick, ghaith, onTree, highlight }:
             const z = iso(b.x + BED - 0.6, b.y + BED * t);
             return `M${a[0]} ${a[1]} L ${z[0]} ${z[1]}`;
           }).join(" ");
-          const posts = [0, 0.25, 0.5, 0.75, 1].flatMap((t) => [iso(b.x + BED * t, b.y + BED), iso(b.x + BED, b.y + BED * t)]);
+          const R = 0.55;
+          const inner = [iso(b.x + R, b.y + R), iso(b.x + BED - R, b.y + R), iso(b.x + BED - R, b.y + BED - R), iso(b.x + R, b.y + BED - R)];
           const [gx, gy] = iso(b.x + BED / 2, b.y - 0.9);
           return (
             <g key={b.j} class="bed" onClick={() => !moved.current && focusBed(b.j)}>
-              <path d={poly([c[3], c[2], down(c[2], 5), down(c[3], 5)])} fill="#6e4325" />
-              <path d={poly([c[2], c[1], down(c[1], 5), down(c[2], 5)])} fill="#5a361d" />
-              <path d={poly(c)} class="soil" />
+              <path d={poly([c[3], c[2], down(c[2], 3.5), down(c[3], 3.5)])} class="rim-l" />
+              <path d={poly([c[2], c[1], down(c[1], 3.5), down(c[2], 3.5)])} class="rim-r" />
+              <path d={poly(c)} class="rim-top" />
+              <path d={poly(inner)} class="soil" />
               <path d={furrows} class="furrow" />
-              <path d={`M${c[3][0]} ${c[3][1] - 3} L ${c[2][0]} ${c[2][1] - 3} L ${c[1][0]} ${c[1][1] - 3}`} class="rail" />
-              {posts.map(([px, py], k) => (
-                <rect key={k} x={px - 1.1} y={py - 6} width="2.2" height="6.5" rx=".8" class="post" />
-              ))}
               <g transform={`translate(${gx} ${gy})`} class="gate">
-                <path d="M-12 1 V -15 Q 0 -27 12 -15 V 1" class="gate-arch" />
-                <path d="M-12 1 V -15 Q 0 -27 12 -15 V 1" class="gate-arch-hi" />
-                <rect x="-7.5" y="-22" width="15" height="10" rx="2.5" class="sign" />
-                <text y="-14.3" class="gate-n">
+                <path d="M-9 1 V -13 A 9 9 0 0 1 9 -13 V 1 H 5.5 V -13 A 5.5 5.5 0 0 0 -5.5 -13 V 1 Z" class="gate-side" transform="translate(2 -1)" />
+                <path d="M-9 1 V -13 A 9 9 0 0 1 9 -13 V 1 H 5.5 V -13 A 5.5 5.5 0 0 0 -5.5 -13 V 1 Z" class="gate-arch" />
+                <path d="M-5.5 1 V -13 A 5.5 5.5 0 0 1 5.5 -13 V 1 Z" class="gate-in" opacity=".35" />
+                <rect x="-6.5" y="-31" width="13" height="7.5" rx=".6" class="gate-arch" />
+                <path d="M6.5 -31 l 2 -1 v 7.5 l -2 1 Z" class="gate-side" />
+                <text y="-25.2" class="gate-n">
                   {b.j}
                 </text>
                 {lanterns && (
-                  <g transform="translate(14 -14)">
-                    <path d="M0 -6 V -3" stroke="#6b4a2e" stroke-width=".8" />
-                    <rect x="-2" y="-3" width="4" height="5.5" rx="1" fill="#ffcf6b" stroke="#8a5a20" stroke-width=".6" />
-                    <circle r="6" cy="0" fill="rgba(255,200,90,.22)" />
+                  <g transform="translate(12 -12)">
+                    <path d="M0 -6 V -3" stroke="#5e584c" stroke-width=".6" />
+                    <rect x="-1.6" y="-3" width="3.2" height="4.6" rx=".6" fill="#f0d9a6" />
+                    <circle r="6" cy="0" fill="rgba(240,210,150,.18)" />
                   </g>
                 )}
-                {seas === "dhulhijja" && <path d="M-12 -15 q 12 7 24 0" class="bunting" />}
+                {seas === "dhulhijja" && <path d="M-9 -13 q 9 6 18 0" class="bunting" />}
               </g>
             </g>
           );
@@ -389,11 +403,11 @@ export function Garden({ st, day, focus, focusTick, ghaith, onTree, highlight }:
 
         {decor.has("fountain") && (
           <g transform={`translate(${fountainAt[0]} ${fountainAt[1]})`}>
-            <ellipse rx="22" ry="11" fill="#cdbb95" stroke="#8f7b55" stroke-width="1.2" />
-            <ellipse rx="18" ry="8.5" cy="-1" fill="#5ec4e0" />
-            <ellipse rx="10" ry="3.5" cy="-3" fill="rgba(255,255,255,.35)" />
-            <rect x="-2.5" y="-16" width="5" height="14" rx="2" fill="#d8c8a2" />
-            <path class="spray" d="M0 -16 q -7 -12 -13 0 M0 -16 q 7 -12 13 0 M0 -16 v -8" stroke="#bff0fb" stroke-width="1.6" fill="none" stroke-linecap="round" />
+            <path d="M-22 0 L 0 -11 L 22 0 L 22 3 L 0 14 L -22 3 Z" fill="#c4b8a1" />
+            <path d="M-22 0 L 0 11 L 22 0 L 0 -11 Z" fill="#ddd4c3" />
+            <path d="M-17 0 L 0 8.5 L 17 0 L 0 -8.5 Z" fill="#9fbcbd" />
+            <rect x="-2" y="-14" width="4" height="13" fill="#d6ccb9" />
+            <path class="spray" d="M0 -14 q -5 -9 -10 0 M0 -14 q 5 -9 10 0" stroke="rgba(235,245,245,.8)" stroke-width="1" fill="none" stroke-linecap="round" />
           </g>
         )}
         {decor.has("benches") &&
@@ -402,9 +416,9 @@ export function Garden({ st, day, focus, focusTick, ghaith, onTree, highlight }:
             const [x, y] = iso(b.x - 1.8, b.y + BED / 2);
             return (
               <g key={j} transform={`translate(${x} ${y})`}>
-                <path d="M-11 -4 L 11 -10 L 11 -6 L -11 0 Z" fill="#b5793f" stroke="#7a4d22" stroke-width=".7" />
-                <path d="M-11 -8 L 11 -14" stroke="#9c6430" stroke-width="2" />
-                <path d="M-9 0 V 4 M9 -6 V -2" stroke="#6b4a2e" stroke-width="1.8" />
+                <path d="M-11 -4 L 11 -10 L 11 -7 L -11 -1 Z" fill="#d8cfbe" />
+                <path d="M-11 -1 L 11 -7 L 11 -5.5 L -11 0.5 Z" fill="#b3a68f" />
+                <path d="M-9 0 V 4 M9 -6 V -2" stroke="#a39782" stroke-width="2" />
               </g>
             );
           })}
@@ -427,7 +441,7 @@ export function Garden({ st, day, focus, focusTick, ghaith, onTree, highlight }:
               <MiniTree view={v} species={speciesOf(st, p.s)} x={p.sx} y={p.sy} scale={p.scale} sway={!st.reduceMotion && detail} />
               {detail && (v || vb.w < BED * K * 3.2) && (
                 <g class="label" transform={`translate(${p.sx} ${p.sy + 7.5 * p.scale})`}>
-                  <text font-size={Math.max(3.8, 4.4 * p.scale)}>{surahName(p.s)}</text>
+                  <text font-size={Math.max(3.4, 3.8 * p.scale)}>{surahName(p.s)}</text>
                 </g>
               )}
             </g>

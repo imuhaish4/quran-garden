@@ -287,9 +287,10 @@ export function Session({ st, segs, engineId, onExit }: Props) {
       <div class="stage">
         <div class="branch-wrap">
           <svg viewBox="0 0 400 400" class={`live-branch${showError !== null ? " shake" : ""}`} role="img" aria-label="الغصن الحي">
-            <ellipse cx="60" cy="392" rx="110" ry="30" fill="#7cbf4f" stroke="#fff" stroke-width="4" />
-            <ellipse cx="40" cy="382" rx="60" ry="10" fill="rgba(255,255,230,.3)" />
-            <path d="M30 392 Q 34 372 40 360" stroke="#7a5136" stroke-width="12" fill="none" stroke-linecap="round" />
+            <path d="M-12 374 L 40 358 L 92 374 L 40 390 Z" fill="#a9b893" />
+            <path d="M-12 374 L 40 390 L 40 399 L -12 383 Z" fill="#d8cebb" />
+            <path d="M92 374 L 40 390 L 40 399 L 92 383 Z" fill="#b8ab93" />
+            <path d="M37 374 L 40 356 L 43 374 Z" fill="#7c6a57" />
             <BranchDrawing b={live} g={sessionBranchGeom()} species={sp.id} leafSize={Math.max(13, Math.min(30, 170 / Math.sqrt(live.total + 2)))} grow={grow} errorLeaf={showError} />
           </svg>
           {doneCount > 0 && !st.reduceMotion && (
@@ -351,11 +352,11 @@ export function Session({ st, segs, engineId, onExit }: Props) {
 function SceneBg() {
   return (
     <div class="scene-bg" aria-hidden="true">
-      <span class="cloud c1" />
-      <span class="cloud c3" />
-      <svg viewBox="0 0 400 120" preserveAspectRatio="none" class="hills">
-        <path d="M0 60 Q 80 20 170 50 T 400 40 V120 H0 Z" fill="#9fd27a" />
-        <path d="M0 85 Q 120 55 230 80 T 400 70 V120 H0 Z" fill="#7cbf4f" />
+      <span class="mist" style={{ bottom: "26%" }} />
+      <svg viewBox="0 0 400 140" preserveAspectRatio="none" class="hills">
+        <path d="M0 70 L 60 38 L 110 62 L 170 22 L 240 66 L 300 36 L 360 58 L 400 44 V140 H0 Z" style={{ fill: "light-dark(#bcc8c4, #283238)" }} />
+        <path d="M0 96 L 80 70 L 150 92 L 230 64 L 310 90 L 400 72 V140 H0 Z" style={{ fill: "light-dark(#a9b7ac, #222b2e)" }} />
+        <path d="M0 122 L 120 104 L 260 118 L 400 102 V140 H0 Z" style={{ fill: "light-dark(#97a68f, #1d2426)" }} />
       </svg>
     </div>
   );
@@ -482,10 +483,14 @@ function Planting({ seg, res, out, closed, records, verifies, hasNext, nextLabel
       </div>
       <div class={`sapling${all ? " fly" : ""}`} aria-hidden="true">
         <svg viewBox="0 0 80 100">
-          <ellipse cx="40" cy="92" rx="22" ry="6" fill="#a7834f" />
-          <path d="M40 90 Q 38 60 42 34" stroke="#7a5136" stroke-width="4" fill="none" />
-          <path d="M41 50 C 20 46 14 30 18 24 C 30 26 40 36 41 50 Z" fill={all ? "#4f9a3a" : "#a8c46a"} stroke="#2f6420" stroke-width="1.2" />
-          <path d="M42 38 C 60 34 66 18 62 12 C 50 14 42 24 42 38 Z" fill={all ? "#5fae45" : "#b7cf7c"} stroke="#2f6420" stroke-width="1.2" />
+          <path d="M18 88 L 40 78 L 62 88 L 40 98 Z" fill="#a9b893" />
+          <path d="M18 88 L 40 98 L 40 104 L 18 94 Z" fill="#d8cebb" />
+          <path d="M62 88 L 40 98 L 40 104 L 62 94 Z" fill="#b8ab93" />
+          <path d="M40 88 L 41 34" stroke="#7c6a57" stroke-width="2.4" fill="none" />
+          <path d="M41 54 L 18 44 L 24 34 Z" fill={all ? "#6e8e62" : "#a7b685"} />
+          <path d="M41 54 L 24 34 L 34 40 Z" fill={all ? "#86a479" : "#bcc89c"} />
+          <path d="M41 40 L 64 26 L 60 14 Z" fill={all ? "#5e7d54" : "#97a675"} />
+          <path d="M41 40 L 60 14 L 50 22 Z" fill={all ? "#7b9a6e" : "#b0bd8e"} />
         </svg>
       </div>
       {records && verifies && (out?.seeds ?? 0) > 0 && (

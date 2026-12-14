@@ -3,6 +3,7 @@ import { ayahCount, juzOfSurah, quran, SURAH_COUNT, surahName } from "../core/qu
 import { markPrior } from "../core/garden";
 import { store } from "../core/store";
 import { num } from "../ui/common";
+import { MicGate, useMic } from "../ui/mic";
 
 /**
  * الترحيب الأول: أرض فارغة تحت ضوء الفجر، وسؤالان فقط.
@@ -12,6 +13,7 @@ export function Welcome({ onDone }: { onDone: (startVerify: boolean) => void }) 
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [cycle, setCycle] = useState(30);
   const [q, setQ] = useState("");
+  const mic = useMic();
 
   const juzSurahs = useMemo(() => {
     const m: number[][] = Array.from({ length: 30 }, () => []);
@@ -45,12 +47,9 @@ export function Welcome({ onDone }: { onDone: (startVerify: boolean) => void }) 
         <div class="dawn-sun" />
         <span class="cloud c1" />
         <span class="cloud c2" />
-        <svg viewBox="0 0 400 120" preserveAspectRatio="none" class="dawn-land">
-          <path d="M0 70 Q 100 40 200 62 T 400 55 V120 H0 Z" fill="#a5d86e" />
-          <path d="M0 90 Q 120 70 220 86 T 400 80 V120 H0 Z" fill="#7cbf4f" />
-          <g transform="translate(70 58)"><rect x="-2" y="-4" width="4" height="12" fill="#7a5136" /><circle cy="-10" r="11" fill="#5fae45" stroke="#2f6420" stroke-width="1.5" /><circle cx="-3" cy="-14" r="3" fill="rgba(255,255,230,.4)" /></g>
-          <g transform="translate(320 50)"><rect x="-2" y="-4" width="4" height="12" fill="#7a5136" /><circle cy="-12" r="13" fill="#4f9a3a" stroke="#2f6420" stroke-width="1.5" /><circle cx="-4" cy="-17" r="3.5" fill="rgba(255,255,230,.4)" /></g>
-          <g transform="translate(250 66) scale(.7)"><rect x="-2" y="-4" width="4" height="12" fill="#7a5136" /><circle cy="-10" r="11" fill="#6dbb4f" stroke="#2f6420" stroke-width="1.5" /></g>
+        <svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" class="dawn-land">
+          <path d="M0 92 L 60 60 L 120 84 L 190 46 L 260 86 L 330 58 L 400 80 V150 H0 Z" style={{ fill: "light-dark(#c3cdca, #242d33)" }} />
+          <path d="M0 118 L 90 92 L 170 112 L 250 88 L 330 110 L 400 96 V150 H0 Z" style={{ fill: "light-dark(#b3bfb6, #20282c)" }} />
         </svg>
       </div>
       <div class="welcome-card panel">
@@ -109,6 +108,21 @@ export function Welcome({ onDone }: { onDone: (startVerify: boolean) => void }) 
               <button class="btn quiet" onClick={() => setStep(0)}>
                 السابق
               </button>
+              <button class="btn primary" onClick={() => setStep(2)}>
+                التالي
+              </button>
+            </div>
+          </>
+        )}
+        {step === 2 && (
+          <>
+            <h2>التسميع بصوتك</h2>
+            <p class="muted">تتلو غيبًا، فيستمع التطبيق ويُنبت الغصن كلمةً كلمة، ويتوقف عند الخطأ حتى تصلحه.</p>
+            <MicGate mic={mic} />
+            <div class="row between">
+              <button class="btn quiet" onClick={() => setStep(1)}>
+                السابق
+              </button>
               <div class="row">
                 {picked.size > 0 ? (
                   <>
@@ -121,7 +135,7 @@ export function Welcome({ onDone }: { onDone: (startVerify: boolean) => void }) 
                   </>
                 ) : (
                   <button class="btn primary" onClick={() => finish(false)}>
-                    ادخل الحديقة
+                    {mic.state === "granted" ? "ادخل الحديقة" : "تخطَّ وادخل الحديقة"}
                   </button>
                 )}
               </div>

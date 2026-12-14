@@ -5,6 +5,7 @@ import { ayahCount, branchesOf, quran, surahName } from "../core/quran";
 import { splitWords } from "../core/normalize";
 import { store, type AppState, type PlanSeg } from "../core/store";
 import { num, Sheet } from "../ui/common";
+import { MicGate, speechSupported, useMic } from "../ui/mic";
 
 const KIND_LABEL: Record<PlanSeg["kind"], string> = { new: "حفظ جديد", review: "مراجعة", verify: "تحقق من حفظ سابق" };
 const WORDS_PER_MIN = 75;
@@ -28,6 +29,7 @@ export function Setup({ st, segs: initial, onClose, onGo }: Props) {
   const [engineId, setEngineId] = useState(st.engine ?? ENGINES[0].info.id);
   const [avail, setAvail] = useState<Record<string, Availability | undefined>>({});
   const [minutes, setMinutes] = useState("");
+  const mic = useMic();
 
   useEffect(() => {
     let live = true;
@@ -65,6 +67,15 @@ export function Setup({ st, segs: initial, onClose, onGo }: Props) {
   const single = segs.length === 1 ? segs[0] : null;
   const engine = ENGINES.find((e) => e.info.id === engineId)!;
   const ok = avail[engineId]?.ok;
+  // إملاء Claude يطلب الإذن بنفسه؛ بقية محركات الصوت نطلب لها الميكروفون صراحة قبل البدء
+  const gate = engine.info.needsMic && engine.info.id !== "claude-dictation";
+  const micReady = !gate || mic.state === "granted";
+  const micBlocked = gate && (mic.state === "denied" || mic.state === "unsupported" || mic.state === "insecure");
+  const go = async () => {
+    if (!micReady && !(await mic.request())) return;
+    store.update((d) => void (d.engine = engineId));
+    onGo(segs, engineId);
+  };
 
   return (
     <Sheet title="جلسة سقيا" onClose={onClose}>
@@ -147,6 +158,13 @@ export function Setup({ st, segs: initial, onClose, onGo }: Props) {
           )}
         </div>
 
+        {gate && <MicGate mic={mic} />}
+        {!engine.info.needsMic && !speechSupported() && (
+          <p class="note">
+            متصفحك لا يدعم التعرف على الكلام، لذلك اختير التقييم الذاتي. للتسميع بصوتك افتح الموقع في Chrome أو Edge أو Safari.
+          </p>
+        )}
+
         <fieldset class="engines">
           <legend>محرك التسميع</legend>
           {ENGINES.map((e) => {
@@ -175,15 +193,18 @@ export function Setup({ st, segs: initial, onClose, onGo }: Props) {
           <button class="btn quiet" onClick={onClose}>
             ليس الآن
           </button>
-          <button
-            class="btn primary"
-            disabled={!ok || !segs.length}
-            onClick={() => {
-              store.update((d) => void (d.engine = engineId));
-              onGo(segs, engineId);
-            }}
-          >
-            {ok === undefined ? "يُفحص المحرك…" : ok ? `ابدأ بـ${engine.info.name}` : "المحرك غير متاح"}
+          <button class="btn primary" disabled={!ok || !segs.length || micBlocked || mic.busy} onClick={go}>
+            {ok === undefined
+              ? "يُفحص المحرك…"
+              : !ok
+                ? "المحرك غير متاح"
+                : micBlocked
+                  ? "الميكروفون غير متاح"
+                  : !micReady
+                    ? mic.busy
+                      ? "بانتظار إذنك…"
+                      : "اسمح بالميكروفون وابدأ"
+                    : `ابدأ بـ${engine.info.name}`}
           </button>
         </div>
       </div>
