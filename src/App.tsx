@@ -127,37 +127,64 @@ export function App() {
   return (
     <div class={`app${sessionOn ? " in-session" : ""}${st.reduceMotion ? " calm" : ""}`}>
       {!sessionOn && (
-        <header class="top">
-          <div class="brand">
-            <h1>الحديقة القرآنية</h1>
-            <span class="muted">{h ? `${h.label} ${num(h.year)}هـ` : ""}</span>
+        <header class="hud-top">
+          <div class="plaque">
+            <span class="plaque-leaf" aria-hidden="true">
+              <Icon name="leaf" size={20} />
+            </span>
+            <div>
+              <h1>الحديقة القرآنية</h1>
+              <small>{h ? `${h.label} ${num(h.year)}هـ` : ""}</small>
+            </div>
           </div>
-          <nav class="nav">
-            <button class="nav-btn" onClick={() => go("log")}>
-              <Icon name="log" /> <span>سجل الأيام</span>
+          <div class="pills">
+            <button class="pill seeds-pill" onClick={() => go("nursery")} aria-label={`البذور: ${num(st.seeds)}، افتح المشتل`}>
+              <span class="pill-ico seed-ico">
+                <Icon name="seed" size={18} />
+              </span>
+              <b>{num(st.seeds)}</b>
             </button>
-            <button class="nav-btn" onClick={() => go("stats")}>
-              <Icon name="stats" /> <span>التحليلات</span>
-            </button>
-            <button class="nav-btn" onClick={() => go("nursery")}>
-              <Icon name="nursery" /> <span>المشتل</span>
-              <b class="seeds" title="بذور">
-                {num(st.seeds)}
+            <div class="pill drops-pill" aria-label={`ورد اليوم: ${num(done)} من ${num(plan.length)}`}>
+              <span class="pill-ico drop-ico">
+                <Icon name="drop" size={18} />
+              </span>
+              <span class="meter">
+                <i style={{ width: `${plan.length ? (done / plan.length) * 100 : 0}%` }} />
+              </span>
+              <b>
+                {num(done)}/{num(plan.length)}
               </b>
-            </button>
-            <button class="nav-btn" onClick={() => go("settings")}>
-              <Icon name="settings" /> <span>الإعدادات</span>
-            </button>
-            <claude-share />
-          </nav>
+            </div>
+          </div>
         </header>
+      )}
+      {!sessionOn && (
+        <nav class="hud-side" aria-label="القوائم">
+          <button class="round" onClick={() => go("log")} aria-label="سجل الأيام">
+            <Icon name="log" />
+            <span>السجل</span>
+          </button>
+          <button class="round" onClick={() => go("stats")} aria-label="التحليلات">
+            <Icon name="stats" />
+            <span>تحليلات</span>
+          </button>
+          <button class="round gold" onClick={() => go("nursery")} aria-label="المشتل">
+            <Icon name="nursery" />
+            <span>المشتل</span>
+          </button>
+          <button class="round" onClick={() => go("settings")} aria-label="الإعدادات">
+            <Icon name="settings" />
+            <span>إعدادات</span>
+          </button>
+          <claude-share />
+        </nav>
       )}
 
       {!sessionOn && (
         <main class="main">
           <Garden st={st} day={day} focus={focus} focusTick={focusTick} ghaith={ghaith} highlight={highlight} onTree={(s) => setOverlay({ kind: "tree", s })} />
           {showReturn && (
-            <aside class="return-card">
+            <aside class="return-card panel">
               <h2>حديقتك تنتظرك</h2>
               <p>
                 الأشجار قائمة، وبعضها يحتاج سقيا. إن شئت قسّمنا المتأخر على نحو {num(Math.ceil(overdue / dailyQuota(st)))} أيام بوردك المعتاد.
@@ -173,7 +200,7 @@ export function App() {
             </aside>
           )}
           {!st.ayat || Object.keys(st.ayat).length === 0 ? (
-            <aside class="empty-card">
+            <aside class="empty-card panel">
               <h2>أرضك جاهزة للغرس</h2>
               <p>اضغط على أي موضع في الحديقة لتختار سورة وتبدأ حفظها، أو سجّل محفوظك السابق.</p>
               <div class="row">
@@ -190,17 +217,15 @@ export function App() {
       )}
 
       {!sessionOn && (
-        <footer class="daybar">
-          <div class="drops" aria-label={`ورد اليوم: ${num(done)} من ${num(plan.length)}`}>
-            {plan.map((p, i) => (
-              <span key={i} class={`drop${p.done ? " full" : ""}`} title={`${p.kind === "new" ? "حفظ جديد" : p.kind === "verify" ? "تحقق" : "مراجعة"}`}>
-                <Icon name="drop" size={20} />
-              </span>
-            ))}
-            <span class="muted">{plan.length ? (allDone ? "اكتمل ورد اليوم" : `ورد اليوم: ${num(done)} من ${num(plan.length)}`) : "لا ورد اليوم بعد: اختر سورة للحفظ"}</span>
-          </div>
-          <button class="btn primary big" disabled={!plan.length || allDone} onClick={startToday}>
-            <Icon name="drop" /> {allDone ? "سُقيت الحديقة اليوم" : "ابدأ سقيا اليوم"}
+        <footer class="hud-bottom">
+          <button class={`cta${allDone ? " done" : ""}`} disabled={!plan.length || allDone} onClick={startToday}>
+            <span class="cta-ico">
+              <Icon name="drop" size={26} />
+            </span>
+            <span class="cta-t">
+              {allDone ? "سُقيت الحديقة اليوم" : plan.length ? "ابدأ سقيا اليوم" : "اختر سورة لتبدأ"}
+              {plan.length > 0 && !allDone && <small>{`${num(plan.length - done)} ${plan.length - done === 1 ? "مقطع" : "مقاطع"} بانتظارك`}</small>}
+            </span>
           </button>
         </footer>
       )}

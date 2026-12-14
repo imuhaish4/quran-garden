@@ -16,6 +16,7 @@ const LEAF: Record<LeafState, string> = {
 const KHAKI = [176, 163, 110];
 
 function hex(c: string): number[] {
+  if (c.startsWith("rgb")) return c.replace(/[^\d,]/g, "").split(",").map(Number).slice(0, 3);
   const n = parseInt(c.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
@@ -312,7 +313,7 @@ export function sessionBranchGeom(): BranchGeom {
   return { p0: [40, 360], c: [170, 120], p1: [370, 70], width: 7 };
 }
 
-/* ---------- الشجرة الصغيرة في الحديقة ---------- */
+/* ---------- الشجرة الصغيرة في الحديقة (رسم كرتوني بظلال) ---------- */
 
 interface MiniProps {
   view: TreeView | null;
@@ -320,99 +321,154 @@ interface MiniProps {
   x: number;
   y: number;
   scale: number;
+  sway?: boolean;
 }
 
-export function MiniTree({ view, species, x, y, scale }: MiniProps) {
+type Blob = [number, number, number];
+
+/** تيجان الأنواع: دوائر متراكبة تُظلل من أعلى اليسار */
+const CROWNS: Partial<Record<SpeciesId, Blob[]>> = {
+  sidr: [[-9, -26, 9], [9, -26, 9], [0, -34, 10], [-4, -20, 8], [6, -19, 8]],
+  olive: [[-13, -22, 8], [13, -22, 8], [-6, -28, 9], [7, -29, 9], [0, -21, 9]],
+  fig: [[-10, -25, 11], [10, -25, 11], [0, -35, 11], [0, -20, 10]],
+  pomegranate: [[-10, -16, 8], [10, -16, 8], [-5, -24, 8], [6, -25, 8], [0, -15, 8], [0, -30, 7]],
+};
+
+function Crown({ blobs, color }: { blobs: Blob[]; color: string }) {
+  return (
+    <g>
+      {blobs.map(([x, y, r], i) => (
+        <circle key={`o${i}`} cx={x} cy={y} r={r + 1.4} fill="rgba(35,45,20,.45)" />
+      ))}
+      {blobs.map(([x, y, r], i) => (
+        <circle key={`b${i}`} cx={x} cy={y} r={r} fill={color} />
+      ))}
+      {blobs.map(([x, y, r], i) => (
+        <path key={`s${i}`} d={`M${x + r * 0.95} ${y + r * 0.1} A ${r} ${r} 0 0 1 ${x - r * 0.4} ${y + r * 0.92} A ${r * 1.15} ${r * 1.15} 0 0 0 ${x + r * 0.95} ${y + r * 0.1} Z`} fill="rgba(20,40,10,.22)" />
+      ))}
+      {blobs.map(([x, y, r], i) => (
+        <ellipse key={`h${i}`} cx={x - r * 0.35} cy={y - r * 0.4} rx={r * 0.42} ry={r * 0.3} fill="rgba(255,255,240,.35)" />
+      ))}
+    </g>
+  );
+}
+
+function Trunk({ h, w, color }: { h: number; w: number; color: string }) {
+  return (
+    <g>
+      <path d={`M${-w} 0 Q ${-w * 0.6} ${-h * 0.5} ${-w * 0.5} ${-h} L ${w * 0.5} ${-h} Q ${w * 0.6} ${-h * 0.5} ${w} 0 Z`} fill={color} stroke="rgba(40,20,5,.45)" stroke-width="1" />
+      <path d={`M${-w * 0.55} -2 Q ${-w * 0.35} ${-h * 0.5} ${-w * 0.25} ${-h}`} stroke="rgba(255,230,190,.35)" stroke-width={w * 0.45} fill="none" />
+    </g>
+  );
+}
+
+export function MiniTree({ view, species, x, y, scale, sway }: MiniProps) {
   if (!view || view.memorized === 0) {
     return (
-      <g transform={`translate(${x} ${y}) scale(${scale})`}>
-        <ellipse cx="0" cy="0" rx="9" ry="4" fill="#a7834f" />
-        <ellipse cx="-2" cy="-1" rx="6" ry="2.4" fill="#b8956a" />
-        <path d="M0 -2 q -1 -6 -4 -8 M0 -2 q 1 -5 4 -6" stroke="#8a9c66" stroke-width="1.1" fill="none" stroke-dasharray="2 1.5" />
+      <g transform={`translate(${x} ${y}) scale(${scale * 0.62})`}>
+        <ellipse cx="2" cy="1" rx="12" ry="4.5" fill="rgba(60,40,15,.18)" />
+        <path d="M-11 0 Q 0 -9 11 0 Q 0 4 -11 0 Z" fill="#9b6b3e" stroke="rgba(50,25,5,.4)" stroke-width="0.8" />
+        <path d="M-7 -1.5 Q 0 -6.5 7 -1.5" stroke="#b9875a" stroke-width="1.4" fill="none" />
+        <path d="M0 -4 q -1 -5 -4.5 -6.5 q 3 0 4.5 3 q 1 -4 4.5 -4.5 q -3 2.5 -4.5 8" fill="#8fbf5a" stroke="#5d8a33" stroke-width="0.6" />
       </g>
     );
   }
   const st = STYLE[species];
-  const s = 0.6 + 0.4 * view.fraction;
-  const base = view.untested ? LEAF.untested : view.verified > 0 ? LEAF.fresh : LEAF.self;
-  const crown = mix(base, view.wilt * 0.9);
-  const hi = mix(crown.startsWith("rgb") ? "#9cc46a" : base, 0.0);
+  const s = 0.62 + 0.38 * view.fraction;
+  const base = view.untested ? "#efc6ae" : view.verified > 0 ? "#5fb244" : "#a6cf62";
+  const crown = mix(base, view.wilt * 0.85);
   const anyYellow = view.branches.some((b) => b.yellow > 0);
   const flowers = view.branches.filter((b) => b.flower).length;
   const fruits = view.branches.reduce((n, b) => n + b.fruits, 0);
-  const tilt = view.wilt * 10;
+  const tilt = view.wilt * 9;
   let body: preact.JSX.Element;
-  switch (species) {
-    case "palm":
-      body = (
-        <g>
-          <path d="M-1.6 0 Q -1 -14 1 -28 L 2.4 -28 Q 1.5 -14 1.6 0 Z" fill={st.trunk} />
-          {[-70, -40, -12, 15, 42, 70].map((a, i) => (
-            <path key={i} d={`M1.5 -28 q ${Math.sin((a * Math.PI) / 180) * 9} -8 ${Math.sin((a * Math.PI) / 180) * 16} ${2 + Math.abs(a) / 12 + tilt * 0.4}`} stroke={crown} stroke-width="3.2" fill="none" stroke-linecap="round" />
-          ))}
-        </g>
-      );
-      break;
-    case "olive":
-      body = (
-        <g>
-          <path d="M-2.5 0 Q 1 -6 -1 -12 L 2 -12 Q 3.5 -6 2.5 0 Z" fill={st.trunk} />
-          <ellipse cx="0" cy="-17" rx="15" ry="9" fill={mix(crown, 0.15, [150, 165, 140])} />
-          <ellipse cx="-4" cy="-20" rx="8" ry="4.5" fill="rgba(255,255,255,.18)" />
-        </g>
-      );
-      break;
-    case "grape":
-      body = (
-        <g>
-          <path d="M-10 0 V -16 M10 0 V -16 M-12 -16 H 12" stroke="#9a7a55" stroke-width="1.8" />
-          <path d="M-1 0 q -3 -8 1 -16" stroke={st.trunk} stroke-width="2.2" fill="none" />
-          <ellipse cx="0" cy="-18" rx="14" ry="5" fill={crown} />
-        </g>
-      );
-      break;
-    case "talh":
-      body = (
-        <g>
-          <path d="M-1.2 0 L -0.6 -16 M0 -12 L -8 -20 M0 -12 L 8 -21" stroke={st.trunk} stroke-width="1.8" fill="none" />
-          <ellipse cx="0" cy="-22" rx="17" ry="4.5" fill={crown} />
-          <ellipse cx="-4" cy="-23.5" rx="9" ry="2" fill="rgba(255,255,255,.15)" />
-        </g>
-      );
-      break;
-    case "pomegranate":
-      body = (
-        <g>
-          <path d="M-2 0 L -3 -9 M1 0 L 2 -10" stroke={st.trunk} stroke-width="2" />
-          <circle cx="0" cy="-15" r="10" fill={crown} />
-          <circle cx="-3" cy="-18" r="5" fill="rgba(255,255,255,.15)" />
-        </g>
-      );
-      break;
-    default:
-      body = (
-        <g>
-          <path d="M-2.4 0 L -1.4 -12 L 1.4 -12 L 2.4 0 Z" fill={st.trunk} />
-          <ellipse cx="0" cy="-18" rx={species === "fig" ? 14 : 11} ry={species === "fig" ? 10 : 11} fill={crown} />
-          <ellipse cx="-3.5" cy="-21" rx="6" ry="4.5" fill="rgba(255,255,255,.15)" />
-        </g>
-      );
+  let top = -40;
+  if (species === "palm") {
+    top = -52;
+    const fr = [-80, -52, -24, 4, 30, 58, 84];
+    body = (
+      <g>
+        <path d="M-3 0 Q -1 -24 1 -44 L 5 -44 Q 4 -24 3 0 Z" fill={st.trunk} stroke="rgba(40,20,5,.45)" stroke-width="1" />
+        {[6, 13, 20, 27, 34, 40].map((yy) => (
+          <path key={yy} d={`M-2.6 ${-yy} q 3 2 5.6 0`} stroke="rgba(40,20,5,.4)" stroke-width="1" fill="none" />
+        ))}
+        {fr.map((a) => {
+          const r = (a * Math.PI) / 180;
+          const ex = Math.sin(r) * 19;
+          const ey = -44 - Math.cos(r) * 8 + Math.abs(Math.sin(r)) * 9 + tilt * 0.4;
+          return (
+            <path
+              key={a}
+              d={`M3 -45 Q ${3 + ex * 0.5} ${-54 + Math.abs(ex) * 0.15} ${3 + ex} ${ey} Q ${3 + ex * 0.45} ${-47} 3 -45 Z`}
+              fill={crown}
+              stroke="rgba(30,50,15,.5)"
+              stroke-width="0.9"
+            />
+          );
+        })}
+        <ellipse cx="0" cy="-49" rx="5" ry="2" fill="rgba(255,255,240,.3)" />
+      </g>
+    );
+  } else if (species === "grape") {
+    top = -34;
+    body = (
+      <g>
+        <path d="M-14 0 V -24 M14 0 V -24" stroke="#8a5a32" stroke-width="2.6" stroke-linecap="round" />
+        <path d="M-17 -24 H 17" stroke="#9c6a3c" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M0 0 C -6 -8 5 -14 -1 -24" stroke={st.trunk} stroke-width="3.2" fill="none" stroke-linecap="round" />
+        <Crown blobs={[[-11, -27, 6.5], [0, -29, 7], [11, -27, 6.5], [-5, -24, 5], [6, -24, 5]]} color={crown} />
+      </g>
+    );
+  } else if (species === "talh") {
+    top = -42;
+    body = (
+      <g>
+        <path d="M-1.5 0 L -0.5 -20 L -11 -31 M -0.5 -20 L 10 -32 M -0.5 -20 L 1 -33" stroke={st.trunk} stroke-width="2.6" fill="none" stroke-linecap="round" />
+        <ellipse cx="0" cy="-34" rx="22" ry="6.5" fill="rgba(35,45,20,.45)" />
+        <ellipse cx="0" cy="-34.5" rx="21" ry="5.6" fill={crown} />
+        <ellipse cx="-3" cy="-38" rx="15" ry="4" fill={crown} />
+        <ellipse cx="-7" cy="-39.5" rx="7" ry="1.6" fill="rgba(255,255,240,.35)" />
+        <path d="M-18 -32 Q 0 -28 18 -32" stroke="rgba(20,40,10,.25)" stroke-width="2" fill="none" />
+      </g>
+    );
+  } else {
+    const blobs = CROWNS[species]!;
+    const tH = species === "pomegranate" ? 10 : species === "olive" ? 14 : 16;
+    body = (
+      <g>
+        {species === "pomegranate" ? (
+          <path d="M-2 0 L -5 -12 M 2 0 L 4 -13 M0 0 V -14" stroke={st.trunk} stroke-width="2.6" stroke-linecap="round" />
+        ) : (
+          <Trunk h={tH} w={species === "olive" ? 4 : 3.2} color={st.trunk} />
+        )}
+        <Crown blobs={blobs} color={species === "olive" ? mix(crown, 0.22, [168, 182, 150]) : crown} />
+      </g>
+    );
   }
+  const spots: Pt[] = [[-8, -26], [7, -22], [1, -33], [-4, -18], [10, -30], [-11, -31]];
   const dots: preact.JSX.Element[] = [];
-  const spots: Pt[] = [[-7, -17], [6, -14], [2, -22], [-3, -12], [9, -20], [-9, -22]];
   let k = 0;
-  for (let i = 0; i < Math.min(flowers, 3); i++, k++) dots.push(<circle key={`f${i}`} cx={spots[k][0]} cy={spots[k][1]} r="1.8" fill={st.flower} />);
-  for (let i = 0; i < Math.min(fruits, 3); i++, k++) dots.push(<circle key={`r${i}`} cx={spots[k % 6][0]} cy={spots[k % 6][1]} r="2" fill={st.fruit} />);
-  if (anyYellow) dots.push(<circle key="y" cx="5" cy="-10" r="2" fill={LEAF.yellow} />);
-  void hi;
+  for (let i = 0; i < Math.min(flowers, 3); i++, k++) dots.push(<Flower key={`f${i}`} x={spots[k][0]} y={spots[k][1] + (species === "palm" ? -14 : 0)} color={st.flower} r={2.2} />);
+  for (let i = 0; i < Math.min(fruits, 3); i++, k++) {
+    const [fx, fy] = spots[k % 6];
+    dots.push(
+      <g key={`r${i}`}>
+        <circle cx={fx} cy={fy + (species === "palm" ? -10 : 0)} r="2.6" fill={st.fruit} stroke="rgba(0,0,0,.35)" stroke-width=".6" />
+        <circle cx={fx - 0.8} cy={fy - 0.9 + (species === "palm" ? -10 : 0)} r=".8" fill="rgba(255,255,255,.6)" />
+      </g>,
+    );
+  }
+  if (anyYellow) dots.push(<circle key="y" cx="6" cy="-16" r="2.4" fill="#f2c13d" stroke="#a37a12" stroke-width=".7" />);
   return (
     <g transform={`translate(${x} ${y}) scale(${scale * s})`}>
-      <ellipse cx="6" cy="1" rx="14" ry="4" fill="rgba(50,35,15,.2)" />
-      <g transform={`rotate(${tilt})`}>
-        {body}
-        {dots}
+      <ellipse cx="5" cy="1.5" rx="17" ry="5" fill="rgba(40,50,15,.28)" />
+      <g class={sway && !view.wilt ? "sway" : undefined} style={{ animationDelay: `${(x * 13) % 3}s` }}>
+        <g transform={`rotate(${tilt})`}>
+          {body}
+          {dots}
+        </g>
       </g>
-      {view.bird && <Bird x={4} y={-32} s={0.32} />}
+      {view.bird && <Bird x={6} y={top - 5} s={0.36} />}
     </g>
   );
 }

@@ -252,75 +252,111 @@ export function Session({ st, segs, engineId, onExit }: Props) {
   const sp = SPECIES.find((x) => x.id === speciesOf(st, seg.s))!;
   const ayahNow = Math.min(snap.cursor.ayah, ctrl.expected.length - 1);
 
+  const doneCount = snap.ayat.filter((a) => a.done).length;
+  const progress = snap.wordsDoneTotal / Math.max(1, snap.wordsTotal);
+  const orbState = snap.phase === "ready" ? "ready" : snap.phase === "paused" ? "paused" : snap.listening;
+  const orbLabel =
+    snap.phase === "ready"
+      ? "ابدأ التلاوة"
+      : snap.phase === "paused"
+        ? "عُد إلى جلستك"
+        : snap.listening === "listening"
+          ? "أستمع…"
+          : snap.listening === "processing"
+            ? "يُحلَّل…"
+            : engine.info.needsMic
+              ? "تابع الاستماع"
+              : "تلُ الآية ثم احكم";
+  const onOrb = () => {
+    if (snap.phase === "ready") begin();
+    else if (snap.phase === "paused") ctrl.resume();
+    else if (snap.listening === "stopped" && engine.info.needsMic) ctrl.resume();
+    else ctrl.pause();
+  };
+
   return (
-    <div class={`session recite${st.khalwa ? " khalwa" : ""}`}>
+    <div class={`session recite scene${st.khalwa ? " khalwa" : ""}`}>
+      <SceneBg />
       {header}
+      <div class="prog" aria-label={`التقدم ${num(Math.round(progress * 100))}٪`}>
+        <i style={{ width: `${Math.max(4, progress * 100)}%` }} />
+        <span>
+          الآية {num(ctrl.expected[ayahNow].ayah)} ، اجتزت {num(doneCount)} من {num(snap.ayat.length)}
+        </span>
+      </div>
       <div class="stage">
-        <svg viewBox="0 0 400 400" class={`live-branch${showError !== null ? " shake" : ""}`} role="img" aria-label="الغصن الحي">
-          <ellipse cx="60" cy="372" rx="70" ry="12" fill="rgba(70,50,25,.15)" />
-          <path d="M20 400 Q 30 370 40 360" stroke="#7a5136" stroke-width="12" fill="none" stroke-linecap="round" />
-          <BranchDrawing b={live} g={sessionBranchGeom()} species={sp.id} leafSize={Math.max(13, Math.min(30, 170 / Math.sqrt(live.total + 2)))} grow={grow} errorLeaf={showError} />
-        </svg>
-        <div class={`listen ${snap.phase === "running" ? snap.listening : "idle"}`} aria-live="polite">
-          <span class="ring" />
-          <span>
-            {snap.phase === "ready"
-              ? "مستعد"
-              : snap.phase === "paused"
-                ? "متوقف مؤقتًا"
-                : snap.listening === "listening"
-                  ? "أستمع…"
-                  : snap.listening === "processing"
-                    ? "يُحلَّل…"
-                    : engine.info.needsMic
-                      ? "توقف الاستماع"
-                      : "تلُ الآية غيبًا ثم احكم عليها"}
-          </span>
-          <span class="where">
-            الآية {num(ctrl.expected[ayahNow].ayah)}، اجتزت {num(snap.ayat.filter((a) => a.done).length)} من {num(snap.ayat.length)}
-          </span>
+        <div class="branch-wrap">
+          <svg viewBox="0 0 400 400" class={`live-branch${showError !== null ? " shake" : ""}`} role="img" aria-label="الغصن الحي">
+            <ellipse cx="60" cy="392" rx="110" ry="30" fill="#7cbf4f" stroke="#fff" stroke-width="4" />
+            <ellipse cx="40" cy="382" rx="60" ry="10" fill="rgba(255,255,230,.3)" />
+            <path d="M30 392 Q 34 372 40 360" stroke="#7a5136" stroke-width="12" fill="none" stroke-linecap="round" />
+            <BranchDrawing b={live} g={sessionBranchGeom()} species={sp.id} leafSize={Math.max(13, Math.min(30, 170 / Math.sqrt(live.total + 2)))} grow={grow} errorLeaf={showError} />
+          </svg>
+          {doneCount > 0 && !st.reduceMotion && (
+            <div class="sparkles" key={doneCount} aria-hidden="true">
+              {Array.from({ length: 10 }, (_, i) => (
+                <i key={i} style={{ "--a": `${i * 36}deg`, "--d": `${60 + (i % 3) * 22}px` } as Record<string, string>} />
+              ))}
+            </div>
+          )}
         </div>
         {hintVisible && <p class="hint-word quran">{snap.hint!.text}</p>}
         {snap.message && <p class="msg">{snap.message}</p>}
         {snap.error && <p class="msg err">{snap.error}</p>}
       </div>
       <footer class="sess-f">
-        {snap.phase === "ready" && (
-          <button class="btn primary big" onClick={begin}>
-            <Icon name={engine.info.needsMic ? "mic" : "play"} /> ابدأ التلاوة
-          </button>
-        )}
-        {snap.phase === "paused" && (
-          <button class="btn primary big" onClick={() => ctrl.resume()}>
-            <Icon name="play" /> عُد إلى جلستك
-          </button>
-        )}
         {snap.phase === "running" && (
-          <>
-            {actions.map((a) => (
-              <button key={a.id} class={`btn ${a.tone ?? ""} big`} onClick={() => ctrl.action(a.id)}>
-                {a.label}
-              </button>
-            ))}
-            {snap.listening === "stopped" && engine.info.needsMic && (
-              <button class="btn primary" onClick={() => ctrl.resume()}>
-                <Icon name="mic" /> تابع الاستماع
-              </button>
-            )}
-            <button class="btn quiet" onClick={() => ctrl.hint()} title="يكشف الكلمة التالية ويُحسب خطأ">
-              <Icon name="bulb" /> تلميح
+          <div class="side-acts">
+            <button class="round" onClick={() => ctrl.hint()} title="يكشف الكلمة التالية ويُحسب خطأ" aria-label="تلميح">
+              <Icon name="bulb" />
+              <span>تلميح</span>
             </button>
-            <button class="btn quiet" onClick={() => ctrl.pause()}>
-              <Icon name="pause" /> إيقاف مؤقت
-            </button>
-          </>
+          </div>
         )}
-        {(snap.phase === "running" || snap.phase === "paused") && snap.ayat.some((a) => a.done) && (
-          <button class="btn quiet" onClick={() => void ctrl.close()}>
-            أنهِ واحتسب ما اجتزته
+        <div class="orb-wrap" aria-live="polite">
+          <button class={`orb ${orbState}`} onClick={onOrb} aria-label={orbLabel}>
+            <Icon name={snap.phase === "running" && snap.listening === "listening" ? "pause" : engine.info.needsMic ? "mic" : "play"} size={40} />
           </button>
+          <b class="orb-label">{orbLabel}</b>
+        </div>
+        {snap.phase === "running" && (
+          <div class="side-acts">
+            <button class="round" onClick={() => ctrl.pause()} aria-label="إيقاف مؤقت">
+              <Icon name="pause" />
+              <span>إيقاف</span>
+            </button>
+          </div>
         )}
       </footer>
+      {snap.phase === "running" && actions.length > 0 && (
+        <div class="row center acts">
+          {actions.map((a) => (
+            <button key={a.id} class={`btn ${a.tone ?? ""} big`} onClick={() => ctrl.action(a.id)}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {(snap.phase === "running" || snap.phase === "paused") && doneCount > 0 && (
+        <div class="row center">
+          <button class="link" onClick={() => void ctrl.close()}>
+            أنهِ واحتسب ما اجتزته
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SceneBg() {
+  return (
+    <div class="scene-bg" aria-hidden="true">
+      <span class="cloud c1" />
+      <span class="cloud c3" />
+      <svg viewBox="0 0 400 120" preserveAspectRatio="none" class="hills">
+        <path d="M0 60 Q 80 20 170 50 T 400 40 V120 H0 Z" fill="#9fd27a" />
+        <path d="M0 85 Q 120 55 230 80 T 400 70 V120 H0 Z" fill="#7cbf4f" />
+      </svg>
     </div>
   );
 }
@@ -425,17 +461,39 @@ function Planting({ seg, res, out, closed, records, verifies, hasNext, nextLabel
   const all = passed === res.length;
   const [copied, setCopied] = useState(false);
   const summary = `سقيت اليوم سورة ${surahName(seg.s)} (الآيات ${num(seg.from)}–${num(seg.to)}): ${num(passed)} من ${num(res.length)} آية، ${num(first)} منها من أول محاولة. — الحديقة القرآنية`;
+  const stars = closed ? 0 : all ? (first === res.length ? 3 : 2) : passed > 0 ? 1 : 0;
   return (
-    <div class="session planting">
+    <div class="session planting scene">
+      <SceneBg />
+      {stars >= 2 && <div class="sunburst" aria-hidden="true" />}
+      {stars >= 2 && (
+        <div class="confetti" aria-hidden="true">
+          {Array.from({ length: 26 }, (_, i) => (
+            <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${((i * 7) % 12) / 10}s`, "--h": `${(i * 47) % 60 + 80}` } as Record<string, string>} />
+          ))}
+        </div>
+      )}
+      <div class="rating" aria-label={`${num(stars)} من ٣`}>
+        {[0, 1, 2].map((i) => (
+          <span key={i} class={`r-leaf${i < stars ? " on" : ""}`} style={{ animationDelay: `${0.25 + i * 0.25}s` }}>
+            <Icon name="leaf" size={i === 1 ? 54 : 42} />
+          </span>
+        ))}
+      </div>
       <div class={`sapling${all ? " fly" : ""}`} aria-hidden="true">
         <svg viewBox="0 0 80 100">
           <ellipse cx="40" cy="92" rx="22" ry="6" fill="#a7834f" />
           <path d="M40 90 Q 38 60 42 34" stroke="#7a5136" stroke-width="4" fill="none" />
-          <path d="M41 50 C 20 46 14 30 18 24 C 30 26 40 36 41 50 Z" fill={all ? "#4f9a3a" : "#a8c46a"} />
-          <path d="M42 38 C 60 34 66 18 62 12 C 50 14 42 24 42 38 Z" fill={all ? "#5fae45" : "#b7cf7c"} />
+          <path d="M41 50 C 20 46 14 30 18 24 C 30 26 40 36 41 50 Z" fill={all ? "#4f9a3a" : "#a8c46a"} stroke="#2f6420" stroke-width="1.2" />
+          <path d="M42 38 C 60 34 66 18 62 12 C 50 14 42 24 42 38 Z" fill={all ? "#5fae45" : "#b7cf7c"} stroke="#2f6420" stroke-width="1.2" />
         </svg>
       </div>
-      <h2>{closed ? "أُغلقت الجلسة" : all ? (first === res.length ? "نضارة كاملة" : "نضارة جزئية") : "سقيا ناقصة"}</h2>
+      {records && verifies && (out?.seeds ?? 0) > 0 && (
+        <div class="seed-pop">
+          <Icon name="seed" size={22} /> +{num(out!.seeds)}
+        </div>
+      )}
+      <h2 class="win-title">{closed ? "أُغلقت الجلسة" : all ? (first === res.length ? "نضارة كاملة" : "نضارة جزئية") : "سقيا ناقصة"}</h2>
       <p class="lead">
         {closed
           ? `طالت الغيبة فأُغلقت الجلسة. احتُسبت ${num(passed)} آية اجتزتها، ولم تُضف شتلة إلى سجل الأيام.`

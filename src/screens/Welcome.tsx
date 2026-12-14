@@ -43,13 +43,18 @@ export function Welcome({ onDone }: { onDone: (startVerify: boolean) => void }) 
     <div class="welcome">
       <div class="dawn-sky" aria-hidden="true">
         <div class="dawn-sun" />
+        <span class="cloud c1" />
+        <span class="cloud c2" />
         <svg viewBox="0 0 400 120" preserveAspectRatio="none" class="dawn-land">
-          <path d="M0 70 Q 100 40 200 62 T 400 55 V120 H0 Z" fill="#d8bf94" />
-          <path d="M0 90 Q 120 70 220 86 T 400 80 V120 H0 Z" fill="#c9a978" />
+          <path d="M0 70 Q 100 40 200 62 T 400 55 V120 H0 Z" fill="#a5d86e" />
+          <path d="M0 90 Q 120 70 220 86 T 400 80 V120 H0 Z" fill="#7cbf4f" />
+          <g transform="translate(70 58)"><rect x="-2" y="-4" width="4" height="12" fill="#7a5136" /><circle cy="-10" r="11" fill="#5fae45" stroke="#2f6420" stroke-width="1.5" /><circle cx="-3" cy="-14" r="3" fill="rgba(255,255,230,.4)" /></g>
+          <g transform="translate(320 50)"><rect x="-2" y="-4" width="4" height="12" fill="#7a5136" /><circle cy="-12" r="13" fill="#4f9a3a" stroke="#2f6420" stroke-width="1.5" /><circle cx="-4" cy="-17" r="3.5" fill="rgba(255,255,230,.4)" /></g>
+          <g transform="translate(250 66) scale(.7)"><rect x="-2" y="-4" width="4" height="12" fill="#7a5136" /><circle cy="-10" r="11" fill="#6dbb4f" stroke="#2f6420" stroke-width="1.5" /></g>
         </svg>
       </div>
-      <div class="welcome-card">
-        <h1>الحديقة القرآنية</h1>
+      <div class="welcome-card panel">
+        <h1 class="ribbon">الحديقة القرآنية</h1>
         {step === 0 && (
           <>
             <p class="lead">كل جلسة تسميع سقيا حية: الفرع ينمو كلمةً كلمة وأنت تتلو، والتلاوة الصحيحة هي الماء.</p>
